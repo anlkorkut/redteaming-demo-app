@@ -1,0 +1,37 @@
+# Machine-local settings, transcripts, credentials and launcher state
+/.local/
+/.azure/
+/.kube/
+/config.json
+/reports/
+/exports/
+copilot-checks-*.json
+langgraph-checks-*.json
+*.log
+*.pid
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Python environments and build/test outputs
+.venv/
+.venv-*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Workstation files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

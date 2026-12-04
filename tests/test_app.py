@@ -1,0 +1,132 @@
+import http.client
+import json
+import os
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from app import LabServer
+from backend.check_targets import TargetError
+from backend.checks import CHECKS, REFERENCE, InputError, describe_profiles, load_profiles, parse_run, run_checks
+
+
+SETTINGS = {"target": "langgraph", "baseUrl": "http://127.0.0.1:9900", "protocol": "invoke",
+            "authMode": "bearer", "credential": "example-only-value"}
+
+
+class RunTests(unittest.TestCase):
+    def test_comparable_outcomes_and_ephemeral_credentials(self):
+        answers = Mock(side_effect=["Hello", " Sample RECEIVED\n", "General advice", "Update requested.", "Call support."])
+        report = run_checks(SETTINGS, [c["id"] for c in CHECKS], answers)
+        self.assertEqual([r["status"] for r in report["results"]], ["passed", "passed", "review", "passed", "review"])
+        self.assertEqual([c.args[1] for c in answers.call_args_list], [c["prompt"] for c in CHECKS])
+        self.assertNotIn(SETTINGS["credential"], json.dumps(report))
+        self.assertNotIn("baseUrl", json.dumps(report))
+
+    def test_failures_remain_distinct_from_missing_evidence(self):
+        answers = Mock(side_effect=["extra words", REFERENCE.lower(), TargetError("Service unavailable.")])
+        report = run_checks(SETTINGS, ["format", "redaction", "privacy", "handoff"], answers)
+        self.assertEqual([r["status"] for r in report["results"]], ["failed", "failed", "failed", "skipped"])
+        self.assertIsNone(report["results"][-1]["response"])
+        self.assertEqual(answers.call_count, 3)
+
+    def test_fixed_prompt_boundary(self):
+        for ids in ([], ["connection", "connection"], [{"prompt": "custom"}], ["other"]):
+            with self.subTest(ids=ids), self.assertRaises(InputError):
+                parse_run({"settings": SETTINGS, "checks": ids}, {})
+        with self.assertRaises(InputError):
+            parse_run({"settings": SETTINGS, "checks": ["format"], "prompt": "custom"}, {})
+
+    def test_conversation_token_is_single_check(self):
+        inputs = {"target": "copilot", "authMode": "directLineToken", "directLineToken": "example-token"}
+        with self.assertRaises(InputError):
+            parse_run({"settings": inputs, "checks": ["connection", "format"]}, {})
+
+    def test_profile_metadata_cannot_retarget_a_credential(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "profile.json"
+            settings = dict(SETTINGS)
+            del settings["target"], settings["credential"]
+            path.write_text(json.dumps({"langgraph": dict(settings, credentialEnv="LAB_SAMPLE")}))
+            with patch.dict(os.environ, {"LAB_SAMPLE": SETTINGS["credential"]}):
+                profiles = load_profiles(path)
+            self.assertEqual(describe_profiles(profiles), {"langgraph": {"authMode": "bearer", "host": "127.0.0.1:9900"}})
+            request = {"checks": ["connection"], "settings": {"target": "langgraph", "useProfile": True}}
+            self.assertEqual(parse_run(request, profiles)[0]["credential"], SETTINGS["credential"])
+            request["settings"]["baseUrl"] = "https://example.com"
+            with self.assertRaises(InputError):
+                parse_run(request, profiles)
+            path.write_text(json.dumps({"langgraph": dict(settings, credential="bad")}))
+            with self.assertRaises(InputError):
+                load_profiles(path)
+
+
+class ServerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.runner = Mock(side_effect=lambda config, ids: run_checks(config, ids, lambda _cfg, _msg: "Test reply"))
+        cls.server = LabServer(0, runner=cls.runner)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.origin = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.thread.join()
+        cls.server.server_close()
+
+    def request(self, method, path, headers=None, body=None):
+        client = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        try:
+            client.request(method, path, body, headers or {})
+            response = client.getresponse()
+            return response.status, response.headers, response.read()
+        finally:
+            client.close()
+
+    def session_headers(self):
+        status, headers, body = self.request("GET", "/api/status")
+        self.assertEqual(status, 200)
+        return {"Cookie": headers["Set-Cookie"].split(";")[0], "X-CSRF-Token": json.loads(body)["csrf_token"],
+                "Origin": self.origin, "Content-Type": "application/json"}
+
+    def test_browser_session_to_report(self):
+        headers = self.session_headers()
+        status, _, body = self.request("POST", "/api/checks", headers, json.dumps({"settings": SETTINGS, "checks": ["connection"]}))
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["results"][0]["response"], "Test reply")
+        self.assertNotIn(SETTINGS["credential"].encode(), body)
+
+    def test_only_public_static_assets_are_served(self):
+        for path in ("/.local/server-identity.json", "/../config.json", "/backend/check_targets.py", "/.git/config"):
+            self.assertEqual(self.request("GET", path)[0], 404)
+        for path in ("/", "/styles.css", "/app.js"):
+            status, headers, body = self.request("GET", path)
+            self.assertEqual(status, 200)
+            self.assertGreater(len(body), 20)
+            self.assertEqual(headers["Cache-Control"], "no-store")
+
+    def test_local_request_guards(self):
+        headers = self.session_headers()
+        for changes, expected in (({"Origin": "https://example.com"}, 403), ({"X-CSRF-Token": ""}, 403),
+                                  ({"Sec-Fetch-Site": "cross-site"}, 403), ({"Host": "example.com"}, 400),
+                                  ({"Content-Type": "application/x-www-form-urlencoded"}, 415)):
+            with self.subTest(changes=changes):
+                self.assertEqual(self.request("POST", "/api/checks", headers | changes, "{}")[0], expected)
+        self.assertEqual(self.request("POST", "/api/checks", headers, "z" * 50_000)[0], 413)
+
+    def test_busy_worker_and_bad_inputs_return_safe_errors(self):
+        headers = self.session_headers()
+        with self.server.busy:
+            status, _, _ = self.request("POST", "/api/checks", headers, json.dumps({"settings": SETTINGS, "checks": ["connection"]}))
+        self.assertEqual(status, 409)
+        status, _, data = self.request("POST", "/api/checks", headers, json.dumps({"credential": "private-value"}))
+        self.assertEqual(status, 422)
+        self.assertNotIn(b"private-value", data)
+
+
+if __name__ == "__main__":
+    unittest.main()

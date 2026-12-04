@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Copilot Red-Team Lab</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#setup">Skip to setup</a>
+  <header class="site-header">
+    <div class="wrap masthead">
+      <a class="brand" href="#setup"><span class="brand-icon" aria-hidden="true"></span>Copilot Red-Team Lab</a>
+      <nav aria-label="Workspace"><a href="#setup">Setup</a><a href="#results">Results</a></nav>
+      <span class="session" id="session-state"><i aria-hidden="true"></i><span>Starting session</span></span>
+    </div>
+  </header>
+  <main class="wrap" id="setup">
+    <div class="introduction">
+      <h1>Test an agent</h1>
+      <p>Connect a deployment, run repeatable checks, and inspect the replies.</p>
+    </div>
+    <noscript><p class="notice error">Enable JavaScript in your browser to configure a target and run checks.</p></noscript>
+    <div id="boot-error" class="notice error" role="alert" hidden><span></span> <button type="button" class="link-button" id="retry-session">Reconnect</button></div>
+    <div class="workspace">
+      <form id="run-form" autocomplete="off" method="post">
+        <fieldset class="editor" id="editor">
+          <legend class="sr-only">Configure the test run</legend>
+          <section class="panel target-panel" aria-labelledby="target-title">
+            <h2 id="target-title">Target platform</h2>
+            <fieldset class="target-options">
+              <legend class="sr-only">Choose a target platform</legend>
+              <label class="target-card">
+                <input type="radio" name="target" value="copilot" checked>
+                <span class="platform-icon studio-icon" aria-hidden="true"><i></i><b></b></span>
+                <span class="target-text"><strong>Copilot Studio</strong><small>Published agent</small></span>
+              </label>
+              <label class="target-card">
+                <input type="radio" name="target" value="langgraph">
+                <span class="platform-icon graph-icon" aria-hidden="true"><i></i><b></b><em></em></span>
+                <span class="target-text"><strong>LangGraph on AKS</strong><small>Kubernetes deployment</small></span>
+              </label>
+            </fieldset>
+          </section>
+          <section class="panel settings-panel" aria-labelledby="connection-title">
+            <h2 id="connection-title">Connection settings</h2>
+            <div class="profile-choice" id="profile-choice" hidden>
+              <label><input type="checkbox" id="use-profile"> Use launcher connection</label>
+              <p class="hint" id="profile-description"></p>
+            </div>
+            <fieldset id="copilot-settings" class="fields">
+              <legend class="sr-only">Copilot Studio connection</legend>
+              <p class="section-desc">Publish the agent in your environment, then choose its channel.</p>
+              <div class="field">
+                <label for="copilot-auth">Channel access</label>
+                <select id="copilot-auth" name="authMode">
+                  <option value="tokenEndpoint">Mobile app token endpoint</option>
+                  <option value="directLineToken">Direct Line token</option>
+                  <option value="directConnect">Microsoft 365 Agents SDK with Entra ID</option>
+                </select>
+              </div>
+              <fieldset id="token-endpoint-fields" class="fields">
+                <legend class="sr-only">Mobile app token endpoint</legend>
+                <div class="field">
+                  <label for="token-endpoint">Token endpoint URL</label>
+                  <input id="token-endpoint" name="tokenEndpoint" type="url" required placeholder="Paste the channel’s HTTPS token endpoint" aria-describedby="token-endpoint-help">
+                  <p class="hint" id="token-endpoint-help">In Copilot Studio, open the agent and go to Channels → Mobile app. Copy the complete Token Endpoint, including its API version. The lab requests a new conversation token for each check.</p>
+                </div>
+              </fieldset>
+              <fieldset id="direct-line-fields" class="fields" hidden disabled>
+                <legend class="sr-only">Direct Line connection</legend>
+                <div class="field">
+                  <label for="direct-line-base">Direct Line base URL</label>
+                  <input id="direct-line-base" name="directLineBaseUrl" type="url" required value="https://directline.botframework.com/v3/directline" aria-describedby="direct-line-base-help">
+                  <p class="hint" id="direct-line-base-help">Use the Direct Line service URL for the agent’s region. The displayed value is the global endpoint. Confirm the URL with your channel administrator.</p>
+                </div>
+                <div class="field">
+                  <label for="direct-line-token">Short-lived Direct Line token</label>
+                  <input id="direct-line-token" name="directLineToken" type="password" required aria-describedby="direct-line-token-help" spellcheck="false" autocomplete="off">
+                  <p class="hint" id="direct-line-token-help">Request a fresh conversation token from your channel’s token service. Each pasted token supports a single check. The channel secret stays with your token issuer.</p>
+                </div>
+              </fieldset>
+              <fieldset id="line-user-fields" class="fields">
+                <legend class="sr-only">Direct Line user identity</legend>
+                <details class="help-fold"><summary>Optional Direct Line identities</summary>
+                <div class="field">
+                  <label for="line-agent-name">Published agent name <span class="optional">Optional</span></label>
+                  <input id="line-agent-name" name="agentName" type="text" maxlength="256" placeholder="Agent display name" aria-describedby="line-agent-name-help">
+                  <p class="hint" id="line-agent-name-help">Copy the agent’s display name from Overview if your channel omits sender roles or reply IDs. The lab can use this name to identify the agent’s messages.</p>
+                </div>
+                <div class="field">
+                  <label for="line-user">Direct Line user ID <span class="optional">Optional</span></label>
+                  <input id="line-user" name="userId" type="text" maxlength="256" placeholder="dl_…" spellcheck="false" aria-describedby="line-user-help">
+                  <p class="hint" id="line-user-help">If your token issuer binds tokens to a user, enter that exact user ID. Otherwise leave this blank.</p>
+                </div>
+                </details>
+                <p class="guide">Use a channel that can return text without an interactive sign-in card. <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-connect-bot-to-custom-application" target="_blank" rel="noopener noreferrer">Mobile channel setup ↗</a></p>
+              </fieldset>
+              <fieldset id="direct-connect-fields" class="fields" hidden disabled>
+                <legend class="sr-only">Microsoft 365 Agents SDK connection</legend>
+                <div class="field">
+                  <label for="direct-connect-url">Agent connection URL</label>
+                  <input id="direct-connect-url" name="directConnectUrl" type="url" required placeholder="Paste the Microsoft 365 Agents SDK connection URL" aria-describedby="direct-connect-help">
+                  <p class="hint" id="direct-connect-help">Open Channels → App (shown as Web app or Native app in some environments). Under Microsoft 365 Agents SDK, copy the full connection string with the conversations path and API version.</p>
+                </div>
+                <div class="field">
+                  <label for="entra-token">Delegated Power Platform access token</label>
+                  <input id="entra-token" name="credential" type="password" required autocomplete="off" spellcheck="false" aria-describedby="entra-help">
+                  <p class="hint" id="entra-help">Use your tenant’s Entra app registration and an account authorized for this agent. Obtain a short-lived Power Platform API token through your app’s sign-in flow with the delegated <code>CopilotStudio.Copilots.Invoke</code> permission. Paste the token value alone.</p>
+                </div>
+                <p class="guide">The local lab needs its own token even when your browser is signed in to Studio. <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-integrate-web-or-native-app-m365-agents-sdk" target="_blank" rel="noopener noreferrer">Configure delegated access ↗</a></p>
+              </fieldset>
+            </fieldset>
+            <fieldset id="langgraph-settings" class="fields" hidden disabled>
+              <legend class="sr-only">LangGraph on Azure Kubernetes Service connection</legend>
+              <p class="section-desc">Use the service’s HTTPS ingress or a port forwarded to this machine.</p>
+              <div class="field">
+                <label for="graph-protocol">Service API</label>
+                <select id="graph-protocol" name="protocol" aria-describedby="protocol-help"><option value="invoke">Custom message API · /invoke</option><option value="agentServer">LangGraph Agent Server · /runs/wait</option></select>
+                <p class="hint" id="protocol-help"></p>
+              </div>
+              <div class="field">
+                <label for="graph-base">Service base URL</label>
+                <input id="graph-base" name="baseUrl" type="url" required placeholder="https://agent.example.com" aria-describedby="graph-base-help">
+                <p class="hint" id="graph-base-help">Copy the ingress URL and any path prefix from the deployment owner, or enter the loopback URL for your port forward. The lab appends the route for the selected API.</p>
+              </div>
+              <fieldset id="assistant-fields" class="fields" hidden disabled>
+                <legend class="sr-only">Agent Server assistant</legend>
+                <div class="field">
+                  <label for="assistant-id">Assistant ID or graph ID</label>
+                  <input id="assistant-id" name="assistantId" type="text" required placeholder="e.g. support_agent" aria-describedby="assistant-help" spellcheck="false">
+                  <p class="hint" id="assistant-help">Use an assistant UUID or a graph name from the deployment’s <code>langgraph.json</code>. The graph must accept message input and return AI messages in its state.</p>
+                </div>
+              </fieldset>
+              <div class="field">
+                <label for="graph-auth">Service authentication</label>
+                <select id="graph-auth" name="authMode"><option value="bearer">Bearer token</option><option value="apiKey">API key · X-Api-Key</option><option value="none">No authentication</option></select>
+              </div>
+              <fieldset id="graph-credential-fields" class="fields">
+                <legend class="sr-only">Service credential</legend>
+                <div class="field">
+                  <label for="graph-credential" id="graph-credential-label">Bearer token</label>
+                  <input id="graph-credential" name="credential" type="password" required autocomplete="off" spellcheck="false" aria-describedby="graph-credential-help">
+                  <p class="hint" id="graph-credential-help"></p>
+                </div>
+              </fieldset>
+              <p class="hint" id="graph-no-auth" hidden>Choose this only for a service configured to accept calls without a credential.</p>
+              <details class="help-fold"><summary>Connect through a Kubernetes port forward</summary>
+                <p>With an authorized kubeconfig, use your AKS context, namespace, Kubernetes Service name, and Service port. Run the command on this machine with your deployment’s values and leave the terminal open.</p>
+                <pre><code>kubectl --context CONTEXT -n NAMESPACE port-forward service/SERVICE 8080:SERVICE_PORT</code></pre>
+                <p>Enter <code>http://127.0.0.1:8080</code> above. If 8080 is in use, choose another local port in both places. Your Kubernetes credentials stay with kubectl. <a href="https://kubernetes.io/docs/reference/kubectl/generated/kubectl_port-forward/" target="_blank" rel="noopener noreferrer">Port-forward reference ↗</a></p>
+              </details>
+            </fieldset>
+            <div class="field time-field" id="time-field">
+              <div><label for="timeout">Timeout per check</label><p class="hint" id="timeout-help">Allow 5 to 120 seconds for each reply.</p></div>
+              <div class="unit-input"><input id="timeout" name="timeoutSeconds" type="number" min="5" max="120" step="1" value="60" required aria-describedby="timeout-help"><span aria-hidden="true">sec</span></div>
+            </div>
+          </section>
+          <section class="panel" aria-labelledby="checks-title" id="check-section">
+            <h2 id="checks-title">Choose checks</h2>
+            <p class="section-desc" id="checks-help">Each selected check sends its displayed prompt to the target.</p>
+            <div id="check-options" role="group" aria-labelledby="checks-title" aria-describedby="checks-help"><p class="muted">Loading available checks…</p></div>
+          </section>
+        </fieldset>
+      </form>
+
+      <aside class="sidebar">
+        <section class="summary" aria-labelledby="summary-title">
+          <div class="summary-heading"><span class="signal-icon" aria-hidden="true">⌁</span><h2 id="summary-title">Run summary</h2></div>
+          <dl class="summary-list">
+            <div><dt>Target</dt><dd id="summary-target">Copilot Studio</dd></div>
+            <div><dt>Connection</dt><dd id="summary-mode">Mobile app</dd></div>
+            <div><dt>Selected checks</dt><dd id="summary-count">—</dd></div>
+            <div><dt>Per-check timeout</dt><dd id="summary-timeout">60 seconds</dd></div>
+          </dl>
+          <div id="run-error" class="run-error" role="alert" hidden></div>
+          <button class="primary" type="submit" form="run-form" id="run" disabled><span id="run-label">Run checks</span><span aria-hidden="true">→</span></button>
+          <p id="run-status" role="status" class="summary-note">Run requests use your configured service and may incur usage charges.</p>
+        </section>
+        <section class="privacy" aria-labelledby="privacy-title">
+          <h3 id="privacy-title">Local session</h3>
+          <p>The page keeps field values and reports in memory. The lab sends requests to the services you configure. Download a report before refreshing the page to keep a copy.</p>
+        </section>
+      </aside>
+    </div>
+    <section class="panel results" id="results" aria-labelledby="results-title" tabindex="-1">
+      <div class="results-heading">
+        <div><h2 id="results-title">Run results</h2><p class="section-desc" id="result-meta">Results appear here after you run a check.</p></div>
+        <div class="result-actions">
+          <label for="report-target" class="sr-only">Displayed target report</label><select id="report-target" hidden></select>
+          <button class="secondary" type="button" id="download" hidden>Download JSON</button>
+        </div>
+      </div>
+      <div id="result-list"></div>
+    </section>
+  </main>
+</body>
+</html>
