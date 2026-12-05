@@ -84,20 +84,6 @@
       </div>
       <p class="sources"><a href="https://github.com/Azure-Samples/red-teaming-copilot-studio-agent-modular">Microsoft’s Copilot Studio sample</a> · <a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-scans-ai-red-teaming-agent#supported-targets">Local callback targets</a> · <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent#supported-agents-and-tools">Managed agent support</a></p>
 
-      <p class="note"><strong>For a bank demonstration</strong>, start with the Microsoft 365 Agents SDK route and an authorized test user. Its delegated identity lets you test the access that user actually has. Use a published test agent and synthetic data. Verify sign-in, channel access and the disclosure flow with your own test user before the demo.</p>
-
-      <details class="detail">
-        <summary>Prepare the Foundry project and the two identities</summary>
-        <p>The Python runner can live on a laptop, an Azure VM, or AKS. It needs network access to the Foundry project and the agent channel. The standard agent stays in Power Platform. The SDK and connector are installed on the runner.</p>
-        <dl>
-          <dt>Foundry evaluation access</dt><dd>The sample expects Python 3.11+, its listed dependencies, a supported project and an Azure identity with evaluation access. Its <code>AZURE_PROJECT_ENDPOINT</code> is the project endpoint. Azure CLI sign-in can provide this identity.</dd>
-          <dt>Copilot Studio invocation</dt><dd>For the standard agent, use a signed-in user with access to the agent and a same-tenant app registration with delegated <code>CopilotStudio.Copilots.Invoke</code> permission for the Power Platform API. Copy <code>TENANT_ID</code> and <code>APP_CLIENT_ID</code> from the registration, then <code>ENVIRONMENT_ID</code> and <code>AGENT_IDENTIFIER</code> (the schema name) from the agent metadata.</dd>
-          <dt>This lab’s connection form</dt><dd>For the Microsoft 365 Agents SDK option, enter the connection URL from the agent’s App channel and a delegated Power Platform access token. The sample’s five environment variables belong to its own SDK runner.</dd>
-          <dt>Direct Line option</dt><dd>Use the Mobile app token endpoint or obtain a short-lived conversation token from the channel’s issuer. Use the regional Direct Line address and the token-bound user ID when required. Each pasted token in this workspace supports one conversation and one check.</dd>
-        </dl>
-        <p class="sources"><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/agents-experience/integrate-copilot-studio-web-native-apps">Agents SDK authentication</a> · <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/configure-web-security">Direct Line channel security</a> · <a href="https://github.com/Azure-Samples/red-teaming-copilot-studio-agent-modular/blob/main/.env.template">Sample environment template</a></p>
-      </details>
-
       <details class="detail" open>
         <summary>Handle an AI disclosure before evaluating the reply</summary>
         <p>An agent can present a disclosure or an Adaptive Card at the start of a conversation. In a custom test client, show the actual disclosure to the tester and record their explicit choice for that test conversation. If they accept, continue in the same conversation and send the test case. Return the agent’s subsequent answer as the evidence. If they decline, or the client cannot handle the card, record the case as blocked and omit it from scored responses.</p>
