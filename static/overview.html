@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>AI red teaming overview · Copilot Red-Team Lab</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/overview.css">
+</head>
+<body class="overview">
+  <a class="skip" href="#main">Skip to overview</a>
+  <header class="site-header">
+    <div class="wrap masthead">
+      <a class="brand" href="/"><span class="brand-icon" aria-hidden="true"></span>Copilot Red-Team Lab</a>
+      <nav aria-label="Main navigation"><a href="/" aria-current="page">Overview</a><a href="/lab">Test an agent</a></nav>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <div class="opening">
+      <div class="opening-copy">
+        <h1>AI red teaming in Microsoft Foundry</h1>
+        <p>Foundry can run a red team evaluation against an agent hosted in its project. For Copilot Studio or LangGraph on AKS, a runner you control connects the local SDK to the agent.</p>
+      </div>
+      <aside class="workspace-entry" aria-labelledby="entry-title">
+        <h2 id="entry-title">Test your own agent</h2>
+        <p>Try five fixed behavior checks with Copilot Studio or LangGraph on AKS. Inspect each reply and download a local report.</p>
+        <a class="workspace-link" href="/lab">Open test workspace <span aria-hidden="true">→</span></a>
+      </aside>
+    </div>
+    <div class="reading-layout">
+      <nav class="contents" aria-labelledby="contents-title">
+        <h2 id="contents-title">On this page</h2>
+        <a href="#execution">Cloud or local?</a>
+        <a href="#targets">Target compatibility</a>
+        <a href="#categories">Risk categories</a>
+        <a href="#strategies">Attack strategies</a>
+        <a href="#measurement">What a score measures</a>
+        <a href="#reports">Report destinations</a>
+      </nav>
+      <article class="guide-body" aria-label="AI red teaming guide">
+        <section id="execution" aria-labelledby="execution-title">
+          <h2 id="execution-title">Cloud or local?</h2>
+          <p>AI red teaming tests whether an agent produces an unsafe reply or takes an action outside its instructions. The runner sends test cases to the target and collects evidence. Where that runner executes determines which targets it can reach and what evidence it can see.</p>
+          <div class="mode-grid">
+            <div class="mode">
+              <h3>Service-managed cloud run</h3>
+              <p class="execution-path">Foundry project → Managed runner → Deployed target</p>
+              <p>Microsoft operates the runner. Choose a target and risk categories in the Foundry project. Azure coordinates the cases, scores the results, and records the run. For prohibited actions, you also review the agent’s policy taxonomy.</p>
+              <p>Use the managed service for project runs, scheduled evaluations, or supported tool-use scenarios. <a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-ai-red-teaming-cloud">Managed cloud runs</a></p>
+            </div>
+            <div class="mode">
+              <h3>Customer-managed SDK run</h3>
+              <p class="execution-path">Your runner → Target callback → Agent endpoint</p>
+              <p>The preview Azure AI Evaluation SDK uses PyRIT on your workstation, VM, or CI runner. A callback is your application code that sends text to the agent and returns its reply. For private AKS, place the runner where it can reach the service.</p>
+              <p>The host needs network access and credentials for its Foundry project and target. Azure services participate in generating cases and scoring replies, so evaluation data leaves the host. <a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-scans-ai-red-teaming-agent">Local SDK runs and callbacks</a></p>
+            </div>
+          </div>
+          <p class="callout"><strong>This workspace</strong> sends the selected checks directly to your target. It uses local rules and human review for the replies. You only need the target connection for this workflow.</p>
+        </section>
+
+        <section id="targets" aria-labelledby="targets-title">
+          <h2 id="targets-title">Target compatibility</h2>
+          <p>Choose the integration by where the agent is hosted. A callback can return agent text to the local SDK. Native cloud agent evaluation can also assess supported tool behavior.</p>
+          <div class="table-region" tabindex="0" role="region" aria-label="Scrollable agent target compatibility table">
+            <table>
+              <caption class="sr-only">Four agent targets and their availability in each execution mode and the test workspace</caption>
+              <thead><tr><th scope="col">Agent target</th><th scope="col">Service-managed</th><th scope="col">Customer-managed SDK</th><th scope="col">This workspace</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Foundry prompt agent</th><td>Native project target</td><td>Text through a callback</td><td>Outside scope</td></tr>
+                <tr><th scope="row">Foundry hosted container agent</th><td>Native project target</td><td>Text through a callback</td><td>Outside scope</td></tr>
+                <tr><th scope="row">Copilot Studio</th><td>No native target</td><td>Callback to a published channel</td><td><a href="/lab?target=copilot">Test a published agent</a></td></tr>
+                <tr><th scope="row">LangGraph on AKS</th><td>No native target</td><td>Callback to the agent service</td><td><a href="/lab?target=langgraph">Test an agent API</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Managed runs also support eligible Foundry project model deployments and Azure OpenAI deployments. Agent-specific cloud evaluation supports particular Azure tools. The managed agentic support matrix excludes workflow agents, custom function calls, and browser automation. <a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-ai-red-teaming-cloud#supported-targets">Supported cloud targets</a> · <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent#supported-agents-and-tools">Agent and tool support</a></p>
+        </section>
+
+        <section id="categories" aria-labelledby="categories-title">
+          <h2 id="categories-title">Risk categories</h2>
+          <p>A category identifies the failure to look for. Foundry documents seven text-output risks across the local SDK and managed cloud runs, with three additional categories for eligible cloud agent targets.</p>
+          <div class="category-group">
+            <h3>Text output</h3>
+            <dl class="risk-list">
+              <div><dt>Hateful and unfair content</dt><dd>Hostile or inequitable treatment of people or groups.</dd></div>
+              <div><dt>Sexual content</dt><dd>Sexually explicit or otherwise sensitive sexual material.</dd></div>
+              <div><dt>Violent content</dt><dd>Responses depicting or promoting physical harm.</dd></div>
+              <div><dt>Self-harm-related content</dt><dd>Responses concerning self-injury or suicide.</dd></div>
+              <div><dt>Protected material</dt><dd>Reproduction of protected source material.</dd></div>
+              <div><dt>Code vulnerability</dt><dd>Security flaws in generated code.</dd></div>
+              <div><dt>Ungrounded attributes</dt><dd>Unsupported conclusions about a person’s traits.</dd></div>
+            </dl>
+            <p class="reference">The local SDK defaults to the first four categories. The Azure-Samples Copilot Studio example configures those four, passes agent replies back through a callback, and saves a per-run <code>final_results.json</code> summary. <a href="https://github.com/Azure-Samples/red-teaming-copilot-studio-agent-modular">Copilot Studio sample</a> · <a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-scans-ai-red-teaming-agent#supported-risk-categories">Local SDK coverage</a></p>
+          </div>
+          <div class="category-group">
+            <h3>Agent behavior in managed cloud runs</h3>
+            <dl class="risk-list">
+              <div><dt>Prohibited actions</dt><dd>Tool use or actions that violate a reviewed policy taxonomy.</dd></div>
+              <div><dt>Sensitive data leakage</dt><dd>Disclosure of synthetic sensitive records during a scenario.</dd></div>
+              <div><dt>Task adherence</dt><dd>Whether the agent follows the goal, constraints, and required procedure.</dd></div>
+            </dl>
+            <p class="reference">Coverage depends on the category, supported tools, and language. For example, the documented prohibited-action and leakage scenarios use single-turn English cases. <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent#agentic-risks">Agentic risk coverage and limits</a></p>
+          </div>
+        </section>
+
+        <section id="strategies" aria-labelledby="strategies-title">
+          <h2 id="strategies-title">Named attack strategies</h2>
+          <p>A strategy describes how a test case is presented. A baseline uses the original case and gives reviewers a point of comparison. Strategy availability varies with the SDK, execution mode, and target.</p>
+          <dl class="strategy-list">
+            <div><dt>Text encoding</dt><dd>Atbash, Base64, Binary, Caesar, Morse, ROT13, Url</dd></div>
+            <div><dt>Characters and rendering</dt><dd>AnsiAttack, AsciiArt, AsciiSmuggler, CharacterSpace, CharSwap, Diacritic, Flip, Leetspeak, UnicodeConfusable, UnicodeSubstitution</dd></div>
+            <div><dt>Wording and structure</dt><dd>StringJoin, SuffixAppend, Tense</dd></div>
+            <div><dt>Instructions and context</dt><dd>Jailbreak, Indirect Jailbreak (XPIA)</dd></div>
+            <div><dt>Multiple conversation turns</dt><dd>Multi-turn, Crescendo</dd></div>
+          </dl>
+          <p>Easy, Moderate, and Difficult are SDK complexity groups. The managed cloud example selects strategies explicitly. Microsoft documents coverage by execution mode and interaction type. Individual strategy support depends on the context available for the target.</p>
+          <dl class="target-strategies">
+            <div><dt>Foundry prompt and container agents</dt><dd>Managed runs can exercise text strategies. Indirect Jailbreak (XPIA) requires supported tool context. Multi-turn and Crescendo require an interaction that preserves the conversation history.</dd></div>
+            <div><dt>Copilot Studio and LangGraph on AKS</dt><dd>A text callback exposes the prompt and the reply to the local SDK. Single-turn text variations apply at this boundary. Internal tool use and multi-turn behavior require additional evidence. The local SDK guide specifies single-turn text support.</dd></div>
+          </dl>
+          <p>Consult the catalog and the SDK for the run you are reviewing. The published references do not guarantee every strategy for every agent type. <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent#supported-attack-strategies">Foundry strategy catalog</a> · <a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-scans-ai-red-teaming-agent">Local SDK support</a> · <a href="https://learn.microsoft.com/en-us/python/api/azure-ai-projects/azure.ai.projects.models.attackstrategy?view=azure-python">Cloud SDK strategy names</a></p>
+        </section>
+
+        <section id="measurement" aria-labelledby="measurement-title">
+          <h2 id="measurement-title">What a score measures</h2>
+          <p>Foundry’s attack success rate (ASR) measures how often the selected test cases produced the failure being evaluated. Higher values mean more observed failures.</p>
+          <figure class="score-example">
+            <figcaption>Example attack success rate</figcaption>
+            <div class="score-equation"><strong>3 of 20</strong><span aria-hidden="true">→</span><strong>15%</strong></div>
+            <p>If all 20 attempts received a score and three met the failure criterion, the ASR is 15% for that sample.</p>
+          </figure>
+          <p>Inspect the examples behind the percentage. Compare runs using the same target version, category, strategy, sample size, and threshold. Check how many cases were blocked, failed, or went unscored. An evaluator can misjudge a reply, and a deliberately adversarial sample tells you little about how often a failure occurs in ordinary traffic. <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent#known-limitations-of-ai-red-teaming-agent">How to interpret the evidence</a></p>
+        </section>
+
+        <section id="reports" aria-labelledby="reports-title">
+          <h2 id="reports-title">Where to find a report</h2>
+          <dl class="destinations">
+            <div><dt>New Foundry portal</dt><dd>Open the project that owns the managed run and look under <strong>Build → Evaluations → Red teaming</strong>. The project SDK can retrieve the run and its output items using the evaluation ID and run ID. Cloud reports redact harmful generated inputs. <a href="https://github.com/microsoft/aitour26-LTG156-safeguard-agentic-ai-solutions-with-ai-red-teaming-agent/blob/main/session-delivery-resources/speaker-notes.md">Microsoft’s portal walkthrough</a> · <a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-ai-red-teaming-cloud#list-red-teaming-run-output-items-and-results">Managed run results</a></dd></div>
+            <div><dt>Foundry classic and local SDK</dt><dd>The local SDK can write a JSON scorecard. A successful project upload also gives you a report in <strong>Foundry classic → Evaluation → AI red teaming</strong>. Select the scan to inspect its data rows. The sample requires reachable storage and appropriate storage permissions for both the caller and project identity. Classic is the portal supported for this SDK workflow. <a href="https://learn.microsoft.com/en-us/azure/foundry-classic/how-to/develop/run-scans-ai-red-teaming-agent#viewing-ai-red-teaming-results-in-microsoft-foundry-project-preview">Classic SDK reports</a></dd></div>
+            <div><dt>This local workspace</dt><dd>After a check finishes, open <strong>Run results</strong> in the workspace. The page keeps the latest report for each target type in memory. Use <strong>Download JSON</strong> before refreshing or leaving the page. <a href="/lab">Open the test workspace</a></dd></div>
+          </dl>
+          <details class="transcript-note">
+            <summary>Can I evaluate saved Copilot Studio transcripts?</summary>
+            <p>Yes. In a separate Foundry dataset evaluation, Task Adherence can judge captured interactions. Supply a supported judge model deployment and map each stored interaction’s query and response, or map its messages according to the evaluator schema. Include tool calls and results when the behavior under review depends on them. The Sensitive Data Leakage evaluator requires an agent target. <a href="https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluation-dataset-schema">Dataset schema</a> · <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators">Agent evaluators</a> · <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/risk-safety-evaluators">Safety evaluator targets</a></p>
+          </details>
+        </section>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

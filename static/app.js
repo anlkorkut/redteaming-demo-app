@@ -321,5 +321,9 @@ form.addEventListener("submit", runChecks);
 byId("report-target").addEventListener("change", (event) => renderReport(event.target.value));
 byId("retry-session").addEventListener("click", connectSession);
 byId("download").addEventListener("click", downloadReport);
+const requestedTarget = new URLSearchParams(window.location.search).get("target");
+if (Object.hasOwn(targetLabels, requestedTarget)) {
+  form.elements.namedItem("target").value = requestedTarget;
+}
 updateFields();
 connectSession();

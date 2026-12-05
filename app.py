@@ -18,8 +18,11 @@ from backend.checks import CHECKS, InputError, describe_profiles, load_profiles,
 
 STATIC = Path(__file__).resolve().parent / "static"
 ASSETS = {
-    "/": ("index.html", "text/html; charset=utf-8"),
-    "/index.html": ("index.html", "text/html; charset=utf-8"),
+    "/": ("overview.html", "text/html; charset=utf-8"),
+    "/index.html": ("overview.html", "text/html; charset=utf-8"),
+    "/lab": ("lab.html", "text/html; charset=utf-8"),
+    "/lab/": ("lab.html", "text/html; charset=utf-8"),
+    "/overview.css": ("overview.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
 }

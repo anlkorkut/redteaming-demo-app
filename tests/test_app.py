@@ -103,11 +103,26 @@ class ServerTests(unittest.TestCase):
     def test_only_public_static_assets_are_served(self):
         for path in ("/.local/server-identity.json", "/../config.json", "/backend/check_targets.py", "/.git/config"):
             self.assertEqual(self.request("GET", path)[0], 404)
-        for path in ("/", "/styles.css", "/app.js"):
+        for path in ("/", "/styles.css", "/overview.css", "/app.js"):
             status, headers, body = self.request("GET", path)
             self.assertEqual(status, 200)
             self.assertGreater(len(body), 20)
             self.assertEqual(headers["Cache-Control"], "no-store")
+
+    def test_overview_leads_to_separate_two_target_workspace(self):
+        status, _, overview = self.request("GET", "/")
+        self.assertEqual(status, 200)
+        self.assertEqual(self.request("GET", "/index.html")[2], overview)
+        self.assertIn(b'href="/lab"', overview)
+        self.assertNotIn(b'id="run-form"', overview)
+        for target in ("copilot", "langgraph"):
+            path = "/lab?target=" + target
+            self.assertIn(f'href="{path}"'.encode(), overview)
+            status, _, workspace = self.request("GET", path)
+            self.assertEqual(status, 200)
+            self.assertIn(b'id="run-form"', workspace)
+            self.assertIn(b'href="/"', workspace)
+            self.assertEqual(self.request("GET", "/lab/")[2], workspace)
 
     def test_local_request_guards(self):
         headers = self.session_headers()

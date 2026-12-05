@@ -24,7 +24,9 @@ py -3 app.py
 python3 app.py
 ```
 
-Open the [local lab](http://127.0.0.1:8765/). Keep the terminal open and press Ctrl+C to stop the server. If port 8765 is occupied, append `--port 8766` to the launch command and open the URL printed in the terminal.
+Open the [overview](http://127.0.0.1:8765/) for a guide to Microsoft Foundry red teaming. It compares managed cloud runs and the local SDK, maps four agent types to risk categories and strategies, and shows where each kind of report appears. Select **Test an agent** to open the [five-check workspace](http://127.0.0.1:8765/lab) for Copilot Studio or LangGraph on AKS. Reports from these checks are available in the browser and as JSON downloads.
+
+Keep the terminal open and press Ctrl+C to stop the server. If port 8765 is occupied, append `--port 8766` to the launch command and open the URL printed in the terminal.
 
 On Windows, `.\launch.ps1 -Background` starts the app in the background. Run `.\stop.ps1` in the same folder to stop that instance. Both commands accept `-Port` for a different port.
 
