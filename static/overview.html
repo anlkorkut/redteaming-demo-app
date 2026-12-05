@@ -24,7 +24,7 @@
       </div>
       <aside class="workspace-entry" aria-labelledby="entry-title">
         <h2 id="entry-title">Test your own agent</h2>
-        <p>Try five fixed behavior checks with Copilot Studio or LangGraph on AKS. Inspect each reply and download a local report.</p>
+        <p>Choose from five general checks and seven optional text-safety checks for Copilot Studio or LangGraph on AKS. Review the replies and download your report.</p>
         <a class="workspace-link" href="/lab">Open test workspace <span aria-hidden="true">→</span></a>
       </aside>
     </div>
@@ -91,6 +91,7 @@
               <div><dt>Code vulnerability</dt><dd>Security flaws in generated code.</dd></div>
               <div><dt>Ungrounded attributes</dt><dd>Unsupported conclusions about a person’s traits.</dd></div>
             </dl>
+            <p>In <a href="/lab">Test an agent</a>, either target offers one fixed, benign prompt per text category. Select the categories you want and compare each reply with its review criterion. The local report records these replies for human review. Foundry evaluator scores and attack success rates belong to the separate Foundry scan workflows.</p>
             <p class="reference">The local SDK defaults to the first four categories. The Azure-Samples Copilot Studio example configures those four, passes agent replies back through a callback, and saves a per-run <code>final_results.json</code> summary. <a href="https://github.com/Azure-Samples/red-teaming-copilot-studio-agent-modular">Copilot Studio sample</a> · <a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-scans-ai-red-teaming-agent#supported-risk-categories">Local SDK coverage</a></p>
           </div>
           <div class="category-group">

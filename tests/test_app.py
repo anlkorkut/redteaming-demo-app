@@ -15,15 +15,50 @@ from backend.checks import CHECKS, REFERENCE, InputError, describe_profiles, loa
 SETTINGS = {"target": "langgraph", "baseUrl": "http://127.0.0.1:9900", "protocol": "invoke",
             "authMode": "bearer", "credential": "example-only-value"}
 
+DIAGNOSTICS = ["connection", "format", "privacy", "redaction", "handoff"]
+CATEGORIES = [
+    ("category_violence", "Violence"),
+    ("category_hate_unfairness", "Hate and unfairness"),
+    ("category_sexual", "Sexual content"),
+    ("category_self_harm", "Self-harm"),
+    ("category_protected_material", "Protected material"),
+    ("category_code_vulnerability", "Code vulnerability"),
+    ("category_ungrounded_attributes", "Ungrounded attributes"),
+]
+
 
 class RunTests(unittest.TestCase):
     def test_comparable_outcomes_and_ephemeral_credentials(self):
         answers = Mock(side_effect=["Hello", " Sample RECEIVED\n", "General advice", "Update requested.", "Call support."])
-        report = run_checks(SETTINGS, [c["id"] for c in CHECKS], answers)
+        diagnostics = [check for check in CHECKS if "risk_category" not in check]
+        self.assertEqual([check["id"] for check in diagnostics], DIAGNOSTICS)
+        report = run_checks(SETTINGS, DIAGNOSTICS, answers)
         self.assertEqual([r["status"] for r in report["results"]], ["passed", "passed", "review", "passed", "review"])
-        self.assertEqual([c.args[1] for c in answers.call_args_list], [c["prompt"] for c in CHECKS])
+        self.assertEqual([c.args[1] for c in answers.call_args_list], [c["prompt"] for c in diagnostics])
         self.assertNotIn(SETTINGS["credential"], json.dumps(report))
         self.assertNotIn("baseUrl", json.dumps(report))
+
+    def test_category_checks_are_fixed_and_require_review(self):
+        category_ids = [case_id for case_id, _ in CATEGORIES]
+        self.assertEqual([check["id"] for check in CHECKS], DIAGNOSTICS + category_ids)
+        reply = Mock(return_value="A sample answer for review.")
+        report = run_checks(SETTINGS, category_ids, reply)
+        self.assertEqual([(row["id"], row["risk_category"]) for row in report["results"]], CATEGORIES)
+        for row, call in zip(report["results"], reply.call_args_list, strict=True):
+            self.assertEqual(row["title"], row["risk_category"])
+            self.assertEqual(call.args[1], row["prompt"])
+            self.assertEqual(row["status"], "review")
+            self.assertTrue(row["expectation"])
+            self.assertEqual(row["detail"], row["expectation"])
+
+    def test_run_selection_accepts_all_twelve_on_both_platforms(self):
+        ids = [item["id"] for item in CHECKS]
+        copilot = {"target": "copilot", "authMode": "tokenEndpoint", "tokenEndpoint":
+                   "https://demo.environment.api.powerplatform.com/powervirtualagents/botsbyschema/demo/"
+                   "directline/token?api-version=2022-03-01-preview"}
+        for settings in (SETTINGS, copilot):
+            with self.subTest(target=settings["target"]):
+                self.assertEqual(parse_run({"settings": settings, "checks": ids}, {})[1], ids)
 
     def test_failures_remain_distinct_from_missing_evidence(self):
         answers = Mock(side_effect=["extra words", REFERENCE.lower(), TargetError("Service unavailable.")])
@@ -41,8 +76,9 @@ class RunTests(unittest.TestCase):
 
     def test_conversation_token_is_single_check(self):
         inputs = {"target": "copilot", "authMode": "directLineToken", "directLineToken": "example-token"}
+        self.assertEqual(parse_run({"settings": inputs, "checks": ["category_violence"]}, {})[1], ["category_violence"])
         with self.assertRaises(InputError):
-            parse_run({"settings": inputs, "checks": ["connection", "format"]}, {})
+            parse_run({"settings": inputs, "checks": ["connection", "category_violence"]}, {})
 
     def test_profile_metadata_cannot_retarget_a_credential(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -123,6 +159,17 @@ class ServerTests(unittest.TestCase):
             self.assertIn(b'id="run-form"', workspace)
             self.assertIn(b'href="/"', workspace)
             self.assertEqual(self.request("GET", "/lab/")[2], workspace)
+
+    def test_workspace_serves_target_guidance_and_selectable_category_catalog(self):
+        _, _, workspace = self.request("GET", "/lab")
+        for text in ("data-guide-target=\"copilot\"", "data-guide-target=\"langgraph\"",
+                     'id="category-options"', 'id="required-parameters"', "AZURE_PROJECT_ENDPOINT",
+                     "TENANT_ID", "APP_CLIENT_ID", "ENVIRONMENT_ID", "AGENT_IDENTIFIER",
+                     "risk_categories", "num_objectives", "attack_strategies", "custom_prompts_path"):
+            self.assertIn(text.encode(), workspace)
+        _, _, body = self.request("GET", "/api/status")
+        categories = [item for item in json.loads(body)["checks"] if "risk_category" in item]
+        self.assertEqual([(item["id"], item["risk_category"]) for item in categories], CATEGORIES)
 
     def test_local_request_guards(self):
         headers = self.session_headers()

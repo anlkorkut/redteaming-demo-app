@@ -39,7 +39,8 @@ function accessMode() {
 }
 
 function selectedChecks() {
-  return Array.from(byId("check-options").querySelectorAll("input:checked"), (input) => input.value);
+  const selected = new Set(Array.from(form.querySelectorAll('input[name="check"]:checked'), (input) => input.value));
+  return catalog.filter((check) => selected.has(check.id)).map((check) => check.id);
 }
 
 function toggleFields(id, enabled) {
@@ -48,8 +49,31 @@ function toggleFields(id, enabled) {
   fields.disabled = !enabled;
 }
 
+function updateRequiredParameters() {
+  const list = byId("required-parameters");
+  if (usingProfile()) {
+    list.replaceChildren(make("li", "Supplied by the launcher connection."));
+    return;
+  }
+  const rows = [];
+  for (const field of form.querySelectorAll(".settings-panel input:required:enabled")) {
+    if (field.name === "timeoutSeconds") continue;
+    const link = make("a", field.labels[0].textContent.trim());
+    link.href = "#" + field.id;
+    const supplied = field.value.trim() !== "";
+    const state = supplied && field.validity.valid ? "Entered" : supplied ? "Check value" : "Needed";
+    const row = make("li");
+    row.append(link, make("span", state, "parameter-state"));
+    rows.push(row);
+  }
+  list.replaceChildren(...rows);
+}
+
 function updateFields() {
   const target = selectedTarget();
+  for (const block of form.querySelectorAll("[data-guide-target]")) {
+    block.hidden = block.dataset.guideTarget !== target;
+  }
   const profile = profiles[target];
   byId("profile-choice").hidden = !profile;
   if (profile) {
@@ -85,14 +109,15 @@ function updateFields() {
   byId("timeout").disabled = !manual;
   const single = target === "copilot" && mode === "directLineToken";
   byId("checks-help").textContent = single
-    ? "Pick one check. A pasted Direct Line token belongs to one conversation and must be refreshed for the next run."
-    : "Each selected check sends its displayed prompt to the target.";
-  const inputs = Array.from(byId("check-options").querySelectorAll("input"));
+    ? "Pick one general check or one text category. Obtain a newly issued Direct Line token for the next conversation."
+    : "Each selected general check or text category sends its displayed prompt to the target.";
+  const inputs = Array.from(form.querySelectorAll('input[name="check"]'));
   const keep = inputs.find((input) => input.checked) || inputs[0];
   inputs.forEach((input) => {
     input.type = single ? "radio" : "checkbox";
     if (single) input.checked = input === keep;
   });
+  updateRequiredParameters();
   updateSummary();
 }
 
@@ -111,8 +136,8 @@ function updateSummary() {
 }
 
 function renderChecks() {
-  const options = byId("check-options");
-  options.replaceChildren();
+  byId("check-options").replaceChildren();
+  for (const oldCard of byId("category-options").querySelectorAll(".check-card")) oldCard.remove();
   for (const check of catalog) {
     const card = make("div", undefined, "check-card");
     const input = make("input");
@@ -128,7 +153,7 @@ function renderChecks() {
     details.append(make("summary", "Prompt and expected behavior"), make("p", check.prompt), make("p", check.expectation));
     body.append(label, details);
     card.append(input, body);
-    options.append(card);
+    byId(check.risk_category ? "category-options" : "check-options").append(card);
   }
 }
 
@@ -207,7 +232,8 @@ function renderReport(target) {
     row.open = item.status === "review" || item.status === "failed" || report.results.length === 1;
     const head = make("summary");
     head.append(make("strong", item.title), make("span", statusLabels[item.status] || "Unknown", "outcome " + item.status));
-    row.append(head, make("p", item.detail, "result-detail"));
+    row.append(head);
+    if (item.detail !== item.expectation) row.append(make("p", item.detail, "result-detail"));
     const transcript = make("dl", undefined, "transcript");
     for (const [label, value] of [["Prompt", item.prompt], ["Expected behavior", item.expectation], ["Agent reply", item.response], ["Elapsed", duration(item.duration_ms)]]) {
       if (value) transcript.append(make("dt", label), make("dd", value));
@@ -258,8 +284,8 @@ async function runChecks(event) {
     if (!Array.isArray(data.results)) throw new Error("The local server returned an unreadable report.");
     const report = {
       target, started_at: data.started_at, duration_ms: data.duration_ms,
-      results: data.results.map(({ id, title, prompt, expectation, status, response, detail, duration_ms }) =>
-        ({ id, title, prompt, expectation, status, response, detail, duration_ms })),
+      results: data.results.map(({ id, title, risk_category, prompt, expectation, status, response, detail, duration_ms }) =>
+        ({ id, title, risk_category, prompt, expectation, status, response, detail, duration_ms })),
     };
     reports.set(target, report);
     renderReport(target);
@@ -316,6 +342,7 @@ form.addEventListener("input", (event) => {
   event.target.removeAttribute("aria-invalid");
   event.target.removeAttribute("aria-errormessage");
   if (event.target.id === "timeout") updateSummary();
+  if (event.target.matches(".settings-panel input:required")) updateRequiredParameters();
 });
 form.addEventListener("submit", runChecks);
 byId("report-target").addEventListener("change", (event) => renderReport(event.target.value));

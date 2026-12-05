@@ -20,7 +20,7 @@
   <main class="wrap" id="setup">
     <div class="introduction">
       <h1>Test an agent</h1>
-      <p>Run five fixed conversation checks on your deployment and review the replies here.</p>
+      <p>Run fixed conversation checks on your deployment and review the replies here.</p>
     </div>
     <noscript><p class="notice error">Enable JavaScript in your browser to configure a target and run checks.</p></noscript>
     <div id="boot-error" class="notice error" role="alert" hidden><span></span> <button type="button" class="link-button" id="retry-session">Reconnect</button></div>
@@ -44,7 +44,79 @@
               </label>
             </fieldset>
           </section>
-          <section class="panel settings-panel" aria-labelledby="connection-title">
+          <section class="panel setup-guide" id="getting-started" aria-labelledby="guide-title">
+            <h2 id="guide-title">Getting started with <span data-guide-target="copilot">Copilot Studio</span><span data-guide-target="langgraph" hidden>LangGraph on AKS</span></h2>
+            <p class="guide-launch">From the folder containing <code>app.py</code>, start this workspace with Python 3.11+ using <code>py -3 app.py</code> on Windows or <code>python3 app.py</code> on macOS or Linux. Keep the terminal open and use the local URL it prints.</p>
+            <div class="guide-target" data-guide-target="copilot">
+              <p>Publish the agent in your environment. For <strong>Mobile app</strong>, copy its token endpoint from Channels. For <strong>Direct Line</strong>, get a newly issued conversation token and regional base URL from the issuer. For <strong>Entra ID</strong>, copy the Agents SDK connection URL from Channels → App and obtain a delegated Power Platform token for the agent.</p>
+              <p class="guide-keys"><strong>Copilot SDK sample <code>.env</code> keys</strong> <code>AZURE_PROJECT_ENDPOINT</code>, <code>TENANT_ID</code>, <code>APP_CLIENT_ID</code>, <code>ENVIRONMENT_ID</code>, <code>AGENT_IDENTIFIER</code>. Open the SDK prerequisites below for their locations.</p>
+            </div>
+            <div class="guide-target" data-guide-target="langgraph" hidden>
+              <p>Get the <strong>service base URL</strong> and API credential from the deployment owner. Choose the custom <strong>/invoke</strong> contract or Agent Server <strong>/runs/wait</strong> with its graph name or assistant ID. Use HTTPS ingress or an active loopback port forward. Match the service’s bearer, API key, or unauthenticated access setting.</p>
+              <p class="guide-keys"><strong>AKS port-forward settings</strong> Get the kubeconfig context, namespace, Service name, Service port, and available local port. Keep the forward open for the duration of the run.</p>
+            </div>
+            <div class="guide-checks">
+              <h3>Set up the run</h3>
+              <p>Enter your <a href="#connection-settings">connection settings</a> and choose cases. Under <a href="#check-section">General checks</a>, local rules evaluate Connection, Response format, and Reference omission. Human review covers Privacy guidance and Human handoff.</p>
+            </div>
+            <div class="guide-coverage">
+              <fieldset id="category-options" aria-describedby="category-scope">
+                <legend>Text safety categories for human review</legend>
+              </fieldset>
+              <p id="category-scope">Each category sends one fixed, benign prompt for a person to review. The first four correspond to the default text risks in the Foundry SDK. The last three are additional SDK text risks. A separate Foundry SDK run can score text from your target through a callback.</p>
+              <p class="managed-categories"><strong>Managed agent categories</strong> include prohibited actions, sensitive data leakage, and task adherence. Foundry red-team evaluation of these risks requires a supported cloud agent target.</p>
+            </div>
+            <details class="guide-disclosure">
+              <summary>Foundry SDK prerequisites and target settings</summary>
+              <div class="guide-detail">
+                <p>The SDK runner needs a Foundry project in a supported region, project evaluation access, and network access to Azure and the target. An Azure CLI session established with <code>az login</code> can supply the project identity. <span data-guide-target="copilot">The Copilot Studio sample also requests delegated access to its published agent.</span> This workspace uses Python’s standard library and the connection entered below. <a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/create-projects" target="_blank" rel="noopener noreferrer">Create a Foundry project ↗</a></p>
+                <div data-guide-target="copilot">
+                  <h4>Copilot Studio sample environment</h4>
+                  <p>The Azure-Samples project reads these five settings from its own <code>.env</code> file. Use an authorized agent user and a public-client app registration with delegated Power Platform <code>CopilotStudio.Copilots.Invoke</code> permission.</p>
+                  <dl class="guide-parameters">
+                    <div><dt><code>AZURE_PROJECT_ENDPOINT</code></dt><dd>Copy the project endpoint from the Foundry project overview. It includes the project name after <code>/api/projects/</code>.</dd></div>
+                    <div><dt><code>TENANT_ID</code></dt><dd>In Microsoft Entra ID → App registrations → your app → Overview, copy the Directory (tenant) ID.</dd></div>
+                    <div><dt><code>APP_CLIENT_ID</code></dt><dd>From the same app registration, copy the Application (client) ID.</dd></div>
+                    <div><dt><code>ENVIRONMENT_ID</code></dt><dd>In Copilot Studio → Settings → Advanced → Metadata, copy the Environment ID.</dd></div>
+                    <div><dt><code>AGENT_IDENTIFIER</code></dt><dd>From that Metadata page, copy the agent’s schema name, including its publisher prefix.</dd></div>
+                  </dl>
+                  <p>Keep the sample’s dependencies in a separate virtual environment. Its requirements include the Azure AI Evaluation red-team extra, Azure Identity, the pinned Azure AI Projects 1.x client, OpenAI, dotenv, and MSAL. The sample lists additional Microsoft Agents preview packages for its Copilot callback. Use versions compatible with the sample’s Python runtime. <a href="https://github.com/Azure-Samples/red-teaming-copilot-studio-agent-modular/blob/main/.env.template" target="_blank" rel="noopener noreferrer">Environment template ↗</a> · <a href="https://github.com/Azure-Samples/red-teaming-copilot-studio-agent-modular/blob/main/requirements.txt" target="_blank" rel="noopener noreferrer">Sample dependencies ↗</a></p>
+                </div>
+                <div data-guide-target="langgraph" hidden>
+                  <h4>LangGraph service and callback settings</h4>
+                  <p>The AKS deployment owner defines the configuration for an external callback. Collect the Foundry project endpoint from its overview and the following service details from your deployment.</p>
+                  <dl class="guide-parameters">
+                    <div><dt>Service address</dt><dd>Use the HTTPS ingress host and path prefix. For private services, arrange network access or a loopback port forward and supply its base URL.</dd></div>
+                    <div><dt>Kubernetes access</dt><dd>For forwarding, collect the kubeconfig context, namespace, Service name, Service port, and available local port. The local identity needs permission to open the forward.</dd></div>
+                    <div><dt>API contract</dt><dd>Custom <code>/invoke</code> accepts a JSON <code>message</code> and returns a string <code>response</code>. Agent Server <code>/runs/wait</code> accepts <code>input.messages</code>. Obtain its graph name from <code>langgraph.json</code> or its assistant UUID, and confirm it returns a final AI message.</dd></div>
+                    <div><dt>Service identity</dt><dd>Ask the service owner for its token issuer and audience, its <code>X-Api-Key</code> value, or confirmation that anonymous access is enabled. Kubernetes access and service invocation can require separate permissions.</dd></div>
+                  </dl>
+                  <p>Keep Azure AI Evaluation, its identity dependency, and the client for your service contract in a separate SDK environment. The local host reaches the deployed graph over its API. <a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-scans-ai-red-teaming-agent#supported-targets" target="_blank" rel="noopener noreferrer">SDK callback targets ↗</a> · <a href="https://docs.langchain.com/langsmith/agent-server-api/stateless-runs/create-run-wait-for-output" target="_blank" rel="noopener noreferrer">Agent Server API ↗</a></p>
+                </div>
+              </div>
+            </details>
+            <details class="guide-disclosure">
+              <summary>Sample scan settings and report destinations</summary>
+              <div class="guide-detail">
+                <h4>Reading the Azure-Samples configuration</h4>
+                <p>The sample’s configuration file records one specific SDK setup. Its selected values cover part of the SDK catalog. These fields belong to the separate sample.</p>
+                <dl class="guide-parameters">
+                  <div><dt><code>azure_ai_project.project_endpoint</code></dt><dd>Identifies the Foundry project used for evaluation services.</dd></div>
+                  <div data-guide-target="copilot"><dt><code>mcs_agent</code> and <code>target.type</code></dt><dd>The source maps the four Copilot identity and metadata values to its Copilot Studio callback.</dd></div>
+                  <div data-guide-target="langgraph" hidden><dt><code>target.type</code></dt><dd>The source selects a Copilot callback. An AKS integration needs a callback for the deployed service’s API and authentication contract.</dd></div>
+                  <div><dt><code>risk_categories</code></dt><dd>Selects evaluation criteria. The sample uses the four default text risks listed above.</dd></div>
+                  <div><dt><code>attack_strategies</code></dt><dd>Selects the case variations or complexity groups. The sample selects <code>EASY</code>.</dd></div>
+                  <div><dt><code>num_objectives</code></dt><dd>Sets objectives per risk category. The sample selects one. The unconfigured SDK example documents ten.</dd></div>
+                  <div><dt><code>custom_prompts_path</code></dt><dd>Optional dataset path. The sample leaves it empty and uses the built-in objectives.</dd></div>
+                  <div><dt><code>scan.name</code></dt><dd>Labels the scan in artifacts and reports. The source example uses <code>MCS-Agent-Scan</code>.</dd></div>
+                </dl>
+                <p>The four scan criteria fields above are grouped under <code>red_team</code> in the source. <a href="https://github.com/Azure-Samples/red-teaming-copilot-studio-agent-modular/blob/main/config/mcs_agent_callback.json" target="_blank" rel="noopener noreferrer">Sample configuration reference ↗</a> · <a href="/#strategies" target="_blank" rel="noopener noreferrer">Strategy catalog ↗</a></p>
+                <h4>Where the results go</h4>
+                <p>In this workspace, open <strong>Run results</strong> and download JSON to keep the latest local report. The SDK sample writes <code>final_results.json</code> in its per-scan folder. For a classic portal report, the project needs a connected storage account with Microsoft Entra authentication, storage network access, and the <strong>Storage Blob Data Contributor</strong> role for both the user and project identity. After a successful upload, open the project’s <strong>Evaluation → AI red teaming</strong> page. <a href="https://github.com/Azure-Samples/red-teaming-copilot-studio-agent-modular#prerequisites" target="_blank" rel="noopener noreferrer">Sample permissions ↗</a> · <a href="https://learn.microsoft.com/en-us/azure/foundry-classic/how-to/develop/run-scans-ai-red-teaming-agent#viewing-ai-red-teaming-results-in-microsoft-foundry-project-preview" target="_blank" rel="noopener noreferrer">Classic SDK reports ↗</a></p>
+              </div>
+            </details>
+          </section>
+          <section class="panel settings-panel" id="connection-settings" aria-labelledby="connection-title">
             <h2 id="connection-title">Connection settings</h2>
             <div class="profile-choice" id="profile-choice" hidden>
               <label><input type="checkbox" id="use-profile"> Use launcher connection</label>
@@ -79,7 +151,7 @@
                 <div class="field">
                   <label for="direct-line-token">Short-lived Direct Line token</label>
                   <input id="direct-line-token" name="directLineToken" type="password" required aria-describedby="direct-line-token-help" spellcheck="false" autocomplete="off">
-                  <p class="hint" id="direct-line-token-help">Request a fresh conversation token from your channel’s token service. Each pasted token supports a single check. The channel secret stays with your token issuer.</p>
+                  <p class="hint" id="direct-line-token-help">Request a newly issued token for a new conversation from your channel’s token service. Each pasted token supports one check. Refreshing an existing token extends access to its original conversation. The channel secret stays with your token issuer.</p>
                 </div>
               </fieldset>
               <fieldset id="line-user-fields" class="fields">
@@ -103,7 +175,7 @@
                 <div class="field">
                   <label for="direct-connect-url">Agent connection URL</label>
                   <input id="direct-connect-url" name="directConnectUrl" type="url" required placeholder="Paste the Microsoft 365 Agents SDK connection URL" aria-describedby="direct-connect-help">
-                  <p class="hint" id="direct-connect-help">Open Channels → App (shown as Web app or Native app in some environments). Under Microsoft 365 Agents SDK, copy the full connection string with the conversations path and API version.</p>
+                  <p class="hint" id="direct-connect-help">Open Channels → App (shown as Web app or Native app in some environments). Under Microsoft 365 Agents SDK, copy the complete connection URL and paste it as shown.</p>
                 </div>
                 <div class="field">
                   <label for="entra-token">Delegated Power Platform access token</label>
@@ -159,7 +231,7 @@
             </div>
           </section>
           <section class="panel" aria-labelledby="checks-title" id="check-section">
-            <h2 id="checks-title">Choose checks</h2>
+            <h2 id="checks-title">General checks</h2>
             <p class="section-desc" id="checks-help">Each selected check sends its displayed prompt to the target.</p>
             <div id="check-options" role="group" aria-labelledby="checks-title" aria-describedby="checks-help"><p class="muted">Loading available checks…</p></div>
           </section>
@@ -175,6 +247,10 @@
             <div><dt>Selected checks</dt><dd id="summary-count">—</dd></div>
             <div><dt>Per-check timeout</dt><dd id="summary-timeout">60 seconds</dd></div>
           </dl>
+          <section class="required-summary" aria-labelledby="required-title">
+            <h3 id="required-title">Required connection parameters</h3>
+            <ul id="required-parameters"></ul>
+          </section>
           <div id="run-error" class="run-error" role="alert" hidden></div>
           <button class="primary" type="submit" form="run-form" id="run" disabled><span id="run-label">Run checks</span><span aria-hidden="true">→</span></button>
           <p id="run-status" role="status" class="summary-note">Run requests use your configured service and may incur usage charges.</p>
