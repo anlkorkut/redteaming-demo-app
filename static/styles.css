@@ -231,7 +231,7 @@ summary { cursor: pointer; }
 #category-options legend { padding: 0 0 .65rem; font-size: .98rem; line-height: 1.35; font-weight: 650; }
 #category-options .check-card { padding: .6rem .65rem; column-gap: .45rem; }
 #category-options .check-card label { font-size: .85rem; }
-.guide-coverage > #category-scope { margin-top: .65rem; }
+.guide-coverage > #category-scope { margin: .65rem 0 .8rem; }
 .guide-coverage > .managed-categories { border-left: 2px solid #a9bbb5; padding-left: .65rem; margin-top: .65rem; }
 .setup-guide dt { font-size: .82rem; font-weight: 620; }
 .guide-disclosure { border-top: 1px solid var(--line); }

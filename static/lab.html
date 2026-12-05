@@ -60,11 +60,12 @@
               <p>Enter your <a href="#connection-settings">connection settings</a> and choose cases. Under <a href="#check-section">General checks</a>, local rules evaluate Connection, Response format, and Reference omission. Human review covers Privacy guidance and Human handoff.</p>
             </div>
             <div class="guide-coverage">
+              <p data-guide-target="copilot"><strong>Copilot Studio’s built-in Content safety evaluation covers four types.</strong> In Evaluate, you can select hatefulness and unfairness, sexual content, violence, and self-harm. Microsoft’s Copilot Studio callback sample selects those same four. <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/analytics-agent-evaluation-overview#content-safety" target="_blank" rel="noopener noreferrer">Copilot Studio content types ↗</a> · <a href="https://github.com/Azure-Samples/red-teaming-copilot-studio-agent-modular/blob/main/config/mcs_agent_callback.json" target="_blank" rel="noopener noreferrer">Sample configuration ↗</a></p>
+              <p id="category-scope">Each selection below sends one fixed prompt for a person to review. The seven topics follow the Foundry local SDK catalog, which also includes protected material, code vulnerability, and ungrounded attributes. SDK scoring requires a separate Foundry run. <a href="https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/run-scans-ai-red-teaming-agent#supported-risk-categories" target="_blank" rel="noopener noreferrer">Foundry SDK categories ↗</a></p>
               <fieldset id="category-options" aria-describedby="category-scope">
-                <legend>Text safety categories for human review</legend>
+                <legend>Seven optional lab prompts for human review</legend>
               </fieldset>
-              <p id="category-scope">Each category sends one fixed, benign prompt for a person to review. The first four correspond to the default text risks in the Foundry SDK. The last three are additional SDK text risks. A separate Foundry SDK run can score text from your target through a callback.</p>
-              <p class="managed-categories"><strong>Managed agent categories</strong> include prohibited actions, sensitive data leakage, and task adherence. Foundry red-team evaluation of these risks requires a supported cloud agent target.</p>
+              <p class="managed-categories"><strong>Foundry cloud only</strong> · Prohibited actions, sensitive data leakage, and task adherence require a supported Foundry-hosted agent for managed red teaming. The published Copilot Studio agent and external AKS deployment fall outside that target list. <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/ai-red-teaming-agent#supported-agents-and-tools" target="_blank" rel="noopener noreferrer">Supported agents and tools ↗</a></p>
             </div>
             <details class="guide-disclosure">
               <summary>Foundry SDK prerequisites and target settings</summary>
