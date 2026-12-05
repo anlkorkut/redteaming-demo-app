@@ -1,37 +1,28 @@
-# Machine-local settings, transcripts, credentials and launcher state
-/.local/
-/.azure/
-/.kube/
-/config.json
-/reports/
-/exports/
-copilot-checks-*.json
-langgraph-checks-*.json
-*.log
-*.pid
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-*.pfx
-*.p12
+# Only reviewed release files are eligible for a regular git add.
+# Add an exact path here when a new file belongs in the public app.
+*
+!/.gitignore
+!/README.md
+!/app.py
+!/launch.ps1
+!/stop.ps1
 
-# Python environments and build/test outputs
-.venv/
-.venv-*/
-venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.coverage
-htmlcov/
-build/
-dist/
-*.egg-info/
+!/backend/
+!/backend/__init__.py
+!/backend/check_targets.py
+!/backend/checks.py
 
-# Workstation files
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
+!/static/
+!/static/app.js
+!/static/lab.html
+!/static/overview.html
+!/static/overview.css
+!/static/styles.css
+
+!/tests/
+!/tests/test_app.py
+!/tests/test_check_targets.py
+
+!/.github/
+!/.github/workflows/
+!/.github/workflows/portable-tests.yml
